@@ -3,14 +3,20 @@
     python research.py "What are the health effects of intermittent fasting?"
     python research.py --watch sesn_...     # reattach to a session that is still running
 
+To also save the report as a note in your Obsidian vault, set OBSIDIAN_VAULT
+to the vault folder (or pass --vault PATH). Reports go to <vault>/Research/.
+
 Ctrl-C stops the agent (the session stays in your workspace; nothing is deleted).
 """
 
 import argparse
 import json
+import os
+import re
 import sys
 import threading
 import time
+from datetime import date
 from pathlib import Path
 
 import anthropic
@@ -181,10 +187,36 @@ def download_outputs(session_id: str) -> list[Path]:
     return saved
 
 
+def save_to_vault(report: Path, session_id: str, vault: Path) -> Path:
+    """Copy the report into <vault>/Research/ as an Obsidian note with properties."""
+    if not vault.is_dir():
+        sys.exit(f"Obsidian vault folder not found: {vault}")
+    question = client.beta.sessions.retrieve(session_id).title or "Research report"
+    # Characters Obsidian doesn't allow in note names
+    name = re.sub(r'[*"\\/<>:|?#^\[\]]', "", question).strip()[:80] or "Research report"
+    folder = vault / "Research"
+    folder.mkdir(exist_ok=True)
+    note = folder / f"{date.today()} {name}.md"
+    if note.exists():
+        note = folder / f"{date.today()} {name} ({session_id[-6:]}).md"
+    properties = (
+        "---\n"
+        f"question: {json.dumps(question)}\n"
+        f"date: {date.today()}\n"
+        f"session: {session_id}\n"
+        "tags: [research]\n"
+        "---\n\n"
+    )
+    note.write_text(properties + report.read_text(encoding="utf-8"), encoding="utf-8")
+    return note
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="Run the deep research agent.")
     parser.add_argument("question", nargs="?", help="What to research")
     parser.add_argument("--watch", metavar="SESSION_ID", help="Reattach to an existing session")
+    parser.add_argument("--vault", default=os.environ.get("OBSIDIAN_VAULT"),
+                        help="Obsidian vault folder to save the report in (default: $OBSIDIAN_VAULT)")
     args = parser.parse_args()
     if not args.question and not args.watch:
         parser.error("give a question, or --watch SESSION_ID")
@@ -206,6 +238,10 @@ def main() -> None:
         print("Saved:")
         for path in saved:
             print(f"  {path.relative_to(ROOT)}")
+        report = next((p for p in saved if p.name == "report.md"), None)
+        if args.vault and report:
+            note = save_to_vault(report, session_id, Path(args.vault).expanduser())
+            print(f"Added to Obsidian: {note}")
     else:
         print("The agent wrote no output files.")
 

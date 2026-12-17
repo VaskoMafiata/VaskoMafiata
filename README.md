@@ -45,6 +45,58 @@ The script also prints a link to watch the session in the Claude Console.
 - **Ctrl-C** stops the agent. `python research.py --watch <session-id>`
   reattaches to a session that is still running.
 
+## Obsidian
+
+### 1. Set up Obsidian
+
+1. Install Obsidian from https://obsidian.md and open it.
+2. Choose **Create new vault**, name it (e.g. `Notes`) and pick where to keep it.
+   A vault is just a folder of Markdown files.
+3. Create a note called `Tasks` for the to-do list (example below).
+
+### 2. Save research reports into the vault
+
+Tell `research.py` where the vault folder is:
+
+```bash
+export OBSIDIAN_VAULT="$HOME/Documents/Notes"   # your vault folder
+python research.py "your question"
+```
+
+Each report is saved as `Research/<date> <question>.md` in the vault, with
+properties (`question`, `date`, `session`, `tags: [research]`) so you can
+filter and search them in Obsidian. You can also pass `--vault PATH` instead.
+
+### 3. To-do bot and note search inside Obsidian
+
+For chatting with your notes inside Obsidian, use the **Copilot** community plugin:
+
+1. In Obsidian: **Settings → Community plugins → Turn on community plugins → Browse**,
+   search for **Copilot**, install it and enable it.
+2. Connect a model in the plugin's settings: either your Claude Code login
+   (no API key needed) or your own API key.
+3. Open the Copilot chat. In agent mode it can read your notes, search the
+   vault and create notes, asking permission as it goes.
+
+Keep the to-do list as checkboxes in your `Tasks` note:
+
+```markdown
+## Inbox
+- [ ] Buy milk 📅 2026-12-19
+- [ ] Read the fasting research report
+- [x] Install Obsidian
+```
+
+Then ask Copilot things like:
+
+- "Add 'call the dentist' to my Tasks note, due Friday"
+- "What's still open in Tasks this week?"
+- "Mark 'buy milk' as done"
+- "Which of my notes mention intermittent fasting? Summarize them."
+
+Optional: the **Tasks** community plugin adds due dates, recurring tasks and
+task queries across the whole vault, using the same checkbox format.
+
 ## Settings (`researcher/config.py`)
 
 | Setting | Default | What it does |
