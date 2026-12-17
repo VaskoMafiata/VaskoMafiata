@@ -1,0 +1,6 @@
+# IDs of the agent and environment in your Anthropic workspace (created by setup_agent.py)
+.agent_ids.json
+# Downloaded research reports
+reports/
+__pycache__/
+.venv/
